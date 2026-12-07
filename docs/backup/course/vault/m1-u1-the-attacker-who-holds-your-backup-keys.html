@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-course="vault">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The attacker who holds your backup keys · Cyber Vault course</title>
+<meta name="description" content="Course unit 1.1: see what an attacker with stolen backup keys could try against a Cyber Vault, predict what the vault refuses, and find the one thing it doesn't stop. No account needed.">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="assets/course.css">
+<script src="assets/rough.js" defer></script>
+<script src="assets/course.js" defer></script>
+</head>
+<body data-unit="m1-u1">
+
+<header class="band gut">
+  <div class="wrap">
+    <span class="crumb"><a href="index.html">Cyber Vault course</a> <span>·</span> Module 1 · What the vault is</span>
+    <span class="segs js-only" aria-label="Progress"></span>
+    <button class="toggle js-only" data-all aria-pressed="false">Show all on one page</button>
+  </div>
+</header>
+
+<main class="gut"><div class="wrap">
+
+<section class="screen">
+  <div class="start">
+    <div>
+      <span class="kicker">Unit 1 of Module 1</span>
+      <h1>The attacker who holds your backup keys</h1>
+      <p class="lead">By the end of this unit you'll know what an attacker with stolen backup keys could try against a Cyber Vault, what the vault refused in our tests, and the one change it still allowed.</p>
+      <div class="facts"><span>About 10 minutes</span><span>No account needed</span><span>5 steps</span></div>
+      <div class="js-only"><button class="btn" data-go="1">Start</button></div>
+    </div>
+    <div style="display:grid;gap:12px">
+      <svg class="sketch" role="img" aria-label="Sketch: an attacker holds the backup keys. The backup cluster is exposed. The vault copy is locked."
+        data-drawing='{"w":420,"h":200,"shapes":[
+          {"box":[10,20,120,60],"title":"Attacker","detail":"has the keys"},
+          {"line":[134,50,176,50],"arrow":true,"tone":"mark"},
+          {"box":[180,5,230,60],"tone":"muted","title":"Backup cluster","detail":"the attacker reaches it"},
+          {"box":[180,90,230,60],"heavy":true,"tone":"mark","title":"Vault copy","detail":"locked objects"},
+          {"text":"the directors ask: what now?","at":[14,150],"hand":true,"size":18,"tone":"mark"}]}'></svg>
+      <p class="hand tilt">Northgate Freight is a made-up haulier. It already backs up with IBM Storage Defender Data Protect. Its directors want to know what happens if an attacker gets the backup admin&apos;s keys.</p>
+    </div>
+  </div>
+  <p class="small">Every result in this unit comes from a test in our lab.</p>
+  <p class="small"><b>Terms used.</b> <b>HTTP 403 and HTTP 200</b>: HTTP 403 is the answer a web service gives when it refuses a request, and HTTP 200 is the answer when the request worked. <b>Bypass header</b>: a request option that asks storage to ignore a lock. The vault doesn't honour it. <b>VPC</b>: a virtual private cloud, which is a private network that an account builds inside IBM Cloud. <b>Endpoint</b>: the web address a service answers on. IBM Cloud gives object storage a public, a private and a direct one. <b>Pod</b>: one running piece of software on an OpenShift cluster. <b>Data chunk</b>: one piece of archived data, stored in the vault as its own object.</p>
+</section>
+
+<section class="screen">
+  <span class="kicker">Step 1 · Explore the parts</span>
+  <h2>Who holds which key</h2>
+  <p class="lead">A Cyber Vault comes with two keys. The backup cluster gets the write key. You keep the read key somewhere else and use it only to recover. An attacker might get either key, or both.</p>
+  <svg class="sketch" role="img" aria-label="Hand-drawn diagram. Data Protect holds the write key and archives to the vault. The read key is kept apart and is used only to recover. The vault holds locked objects."
+    data-drawing='{"w":560,"h":230,"shapes":[
+      {"box":[10,10,170,64],"title":"Data Protect","detail":"holds the write key"},
+      {"line":[184,42,236,42],"arrow":true,"tone":"mark"},
+      {"box":[240,10,300,64],"heavy":true,"tone":"mark","title":"Cyber Vault","detail":"locked objects"},
+      {"box":[10,120,170,64],"tone":"muted","title":"Read key","detail":"kept apart"},
+      {"line":[184,152,236,152],"arrow":true},
+      {"box":[240,120,300,64],"tone":"muted","title":"Recovery","detail":"reads the vault"}]}'></svg>
+  <div class="pair" style="margin-top:20px">
+    <div class="q">
+      <p>Which key does the backup cluster hold when it archives to the vault?</p>
+      <div class="opts">
+        <button class="opt" data-ok>The write key</button>
+        <button class="opt">The read key</button>
+        <button class="opt">Both keys, always</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>The write key. The steps in the IBM Cloud console tell you to give the write key to the backup cluster and keep the read key apart. A new cluster that recovers from the vault needs only the read key, and you'll see that in Module 4.</p></details>
+    </div>
+    <div class="q">
+      <p>In our tests, what could the write key do besides write?</p>
+      <div class="opts">
+        <button class="opt">Nothing: it could only write</button>
+        <button class="opt" data-ok>List and read objects, but not read an object&apos;s lock</button>
+        <button class="opt">Read the lock and delete versions</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>It could list and read. In our test the write key could write an object with a lock, then read it, list it and check it. It couldn't read the lock. The read key could.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="screen">
+  <span class="kicker">Step 2 · Predict</span>
+  <h2>The attacker tries the write key</h2>
+  <p class="lead">We used the write key from a server inside the allowed network and tried each of these on real locked archive objects. What do you think the vault answered?</p>
+  <pre class="def" aria-label="What was tried">Try, with the write key                        Answer
+Delete a locked version                         ?
+Same, with the bypass header                    ?
+Change the lock date or mode                    ?</pre>
+  <div class="pair" style="margin-top:20px">
+    <div class="q">
+      <p>What did the vault answer?</p>
+      <div class="opts">
+        <button class="opt">It accepted the first and refused the other two</button>
+        <button class="opt" data-ok>It refused all three with HTTP 403</button>
+        <button class="opt">It accepted all three after a delay</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><span class="hand">All three were refused.</span><p>Every attempt got HTTP 403, "Access Denied because object protected by object lock". Afterwards, both objects were still there and still answered requests.</p><pre class="def" aria-label="What was tried">Try, with the write key                        Answer
+Delete a locked version                         403
+Same, with the bypass header                    403
+Change the lock date or mode                    403</pre></details>
+    </div>
+    <div class="q">
+      <p>Now suppose the attacker also has the Data Protect admin login, and uses it to delete the archive copies and the vault target in Data Protect. What's left in the vault?</p>
+      <div class="opts">
+        <button class="opt">Nothing: Data Protect deletes the vault&apos;s data too</button>
+        <button class="opt" data-ok>The data, still locked</button>
+        <button class="opt">The data, but unlocked</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>The data, still locked. In our test we deleted the archive records and the target in Data Protect. The vault still had the same 7 object versions under the prefix we checked, and the lock on the data chunk we checked hadn't changed. One thing to keep in mind: that cluster held only the read key, which can't delete anything, so the test doesn't show what the same delete would do from a cluster with the write key.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="screen">
+  <span class="kicker">Step 3 · Predict</span>
+  <h2>What the write key can still do</h2>
+  <p class="lead">The write key is the key Data Protect uses to write each backup, so it has to be able to write. What does a write do to data that&apos;s already locked?</p>
+  <div class="pair" style="margin-top:20px">
+    <div class="q">
+      <p>The write key writes new content to a test object that already exists. What happened in our test?</p>
+      <div class="opts">
+        <button class="opt">The new content replaced the locked version</button>
+        <button class="opt" data-ok>The vault kept it as a new version, and the old version stayed</button>
+        <button class="opt">The write key could shorten a lock</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>It made a new version. The list showed two versions, and the first one still returned the original content. That's how a versioned bucket works: each write, including each backup, adds a version, and the lock keeps every earlier one. So someone with the write key could add a version on top, but couldn't remove or change what was already there.</p></details>
+    </div>
+    <div class="q">
+      <p>Now the attacker is on a server in a different network, and has a valid write key. What did the vault do in our test?</p>
+      <div class="opts">
+        <button class="opt">Listed the objects</button>
+        <button class="opt" data-ok>Refused with HTTP 403 &quot;Access Denied&quot;</button>
+        <button class="opt">Accepted writes but refused reads</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>It refused. A pod in a second VPC, with a valid write key, got 403 on the direct and the public endpoint, and no answer at all on the private one. The same request from the allowed network got 200. We also tried from a laptop on the VPN with a valid write key, and the public endpoint gave 403 there too.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="screen">
+  <span class="kicker">Step 4 · Design it</span>
+  <h2>What Northgate tells the directors</h2>
+  <p class="lead">Now that you&apos;ve seen the tests, which sentence should the IT manager give the directors? Pick the one that says only what the tests showed.</p>
+  <div class="q">
+    <p>Which sentence should Northgate&apos;s IT manager give the directors?</p>
+    <div class="opts">
+      <button class="opt">With stolen keys an attacker can do nothing to the vault.</button>
+      <button class="opt" data-ok>In our lab tests, stolen keys could not delete, shorten or change locked data, and a key used from outside the allowed networks was refused.</button>
+      <button class="opt">The keys do not matter, because the vault is a physical air gap.</button>
+    </div>
+    <details class="reveal"><summary>Show the answer</summary><p>The second one. It says what the tests in this unit showed. The first goes further than any test can show. The third is wrong, because the vault is logically isolated and isn&apos;t a physical air gap. Unit 1.3 covers that.</p></details>
+  </div>
+</section>
+
+<section class="screen">
+  <span class="kicker">Step 5 · Check yourself</span>
+  <h2>Three questions</h2>
+  <div>
+    <div class="q" data-check>
+      <p>In our lab, what did the vault answer when the write key tried to delete a locked version?</p>
+      <div class="opts">
+        <button class="opt">It deleted it</button>
+        <button class="opt" data-ok>HTTP 403, refused</button>
+        <button class="opt">It asked for the read key</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>HTTP 403, "Access Denied because object protected by object lock".</p></details>
+    </div>
+    <div class="q" data-check>
+      <p>What could a write key still do to a test object?</p>
+      <div class="opts">
+        <button class="opt" data-ok>Write a new version on top</button>
+        <button class="opt">Remove the old version</button>
+        <button class="opt">Turn the lock off</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>It could write a new version on top. The old version stayed and still returned its original content.</p></details>
+    </div>
+    <div class="q" data-check>
+      <p>A valid write key is used from a VPC that is not on the allow-list. What happened in our test?</p>
+      <div class="opts">
+        <button class="opt">The vault gave access</button>
+        <button class="opt" data-ok>The vault refused it</button>
+        <button class="opt">The vault gave read access only</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>It refused with HTTP 403. We tried it from a pod in a second VPC.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="screen">
+  <span class="kicker">Unit complete</span>
+  <h2>You can answer the directors&apos; question</h2>
+  <div class="done">
+    <div><span class="label">Your check score</span><span class="score" data-score>–</span><span class="small" data-score-text>Answer the three questions in step 5.</span></div>
+    <div><span class="label">Remember</span><p>In our lab, stolen keys couldn&apos;t delete or shorten locked data, and a key used from outside the allowed network was refused. A write key can add new versions, which is how each backup is written, and the earlier versions stayed locked. These are the results of our tests. They don&apos;t mean the vault can&apos;t be attacked in some other way.</p></div>
+  </div>
+  <p><a class="btn line" href="index.html">Back to the course</a></p>
+</section>
+
+<nav class="nav" aria-label="Step navigation">
+  <button class="btn line" data-back>Back</button>
+  <button class="btn" data-next>Next</button>
+</nav>
+
+</div></main>
+</body>
+</html>

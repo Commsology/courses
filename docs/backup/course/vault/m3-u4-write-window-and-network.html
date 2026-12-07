@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-course="vault">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Write window and network · Cyber Vault course</title>
+<meta name="description" content="Course unit 3.4: predict what the vault answers from outside the allowed network and outside the write window, and from the allowed network. No account needed.">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="assets/course.css">
+<script src="assets/rough.js" defer></script>
+<script src="assets/course.js" defer></script>
+</head>
+<body data-unit="m3-u4">
+
+<header class="band gut">
+  <div class="wrap">
+    <span class="crumb"><a href="index.html">Cyber Vault course</a> <span>·</span> Module 3 · Archive and lock</span>
+    <span class="segs js-only" aria-label="Progress"></span>
+    <button class="toggle js-only" data-all aria-pressed="false">Show all on one page</button>
+  </div>
+</header>
+
+<main class="gut"><div class="wrap">
+
+<section class="screen">
+  <div class="start">
+    <div>
+      <span class="kicker">Unit 4 of Module 3</span>
+      <h1>Write window and network isolation</h1>
+      <p class="lead">By the end of this unit you&apos;ll be able to say what the vault answers to a valid key from outside its allowed network, and what a write window blocks outside its hours.</p>
+      <div class="facts"><span>About 10 minutes</span><span>No account needed</span><span>5 steps</span></div>
+      <div class="js-only"><button class="btn" data-go="1">Start</button></div>
+    </div>
+    <div style="display:grid;gap:12px">
+      <svg class="sketch" role="img" aria-label="Sketch: a call from outside the allowed network gets 403. A call from the allowed network gets 200."
+        data-drawing='{"w":420,"h":200,"shapes":[
+          {"box":[10,20,130,60],"title":"Outside","detail":"valid key","tone":"muted"},
+          {"box":[10,110,130,60],"title":"Allowed network","detail":"valid key","tone":"mark"},
+          {"line":[144,50,226,80],"arrow":true},
+          {"line":[144,140,226,120],"arrow":true},
+          {"text":"403","at":[170,50],"hand":true,"size":20,"tone":"mark"},
+          {"text":"200","at":[170,150],"hand":true,"size":20,"tone":"mark"},
+          {"box":[230,60,170,80],"heavy":true,"title":"Vault"}]}'></svg>
+      <p class="hand tilt">Northgate Freight is a made-up haulier. Its directors want to know what happens if an attacker gets the backup admin&apos;s keys. Can the attacker use them from their own network? And can the vault be shut outside office hours?</p>
+    </div>
+  </div>
+  <p class="small">Every result comes from real tests in our lab. Hosts, IP addresses, vault names and keys are made-up or placeholders, because we changed the real values.</p>
+  <p class="small"><b>Terms used.</b> <b>VPC</b>: a private network an account builds inside IBM Cloud. <b>Pod</b>: one running piece of software on an OpenShift cluster. <b>Private IP range (RFC 1918)</b>: addresses reserved for use inside private networks, not on the internet. <b>Vhost style and path style</b>: two ways to write a bucket address. Vhost style puts the bucket name in the host name, and path style puts it in the path. <b>ROVS</b>: Red Hat OpenShift Virtualization Service on IBM Cloud.</p>
+</section>
+
+<section class="screen">
+  <span class="kicker">Step 1 · Explore the parts</span>
+  <h2>Two gates in front of the keys</h2>
+  <p class="lead">A key on its own isn&apos;t enough. The vault also checks where the call comes from and, if a window is set, when it arrives.</p>
+  <svg class="sketch" role="img" aria-label="Hand-drawn diagram. A call passes the network list, then the write window, then the key, and reaches the locked vault."
+    data-drawing='{"w":560,"h":130,"shapes":[
+      {"box":[10,30,120,64],"title":"Network list","detail":"VPC or range"},
+      {"line":[134,62,156,62],"arrow":true,"tone":"mark"},
+      {"box":[160,30,120,64],"tone":"mark","dashed":true,"title":"Write window","detail":"optional"},
+      {"line":[284,62,306,62],"arrow":true,"tone":"mark"},
+      {"box":[310,30,100,64],"title":"Key","detail":"write or read"},
+      {"line":[414,62,436,62],"arrow":true,"tone":"mark"},
+      {"box":[440,30,110,64],"heavy":true,"title":"Vault"}]}'></svg>
+  <div class="pair" style="margin-top:20px">
+    <div class="q">
+      <p>What must a vault have when it is created, about the network?</p>
+      <div class="opts">
+        <button class="opt">Nothing: the network list is optional</button>
+        <button class="opt" data-ok>At least one allowed VPC or one allowed private IP range</button>
+        <button class="opt">A public IP address</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>At least one VPC or one private IP range. IP ranges must be private (RFC 1918). Our lab&apos;s own list was its VPC and one private range.</p></details>
+    </div>
+    <div class="q">
+      <p>The console form for a new vault has &quot;Time-based write restrictions&quot;. In our console run, what was its state by default?</p>
+      <div class="opts">
+        <button class="opt" data-ok>Disabled: the window is optional</button>
+        <button class="opt">Enabled, 24 hours</button>
+        <button class="opt">Not on the form</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>Disabled. The form showed it that way, and we left it off in the lab. The window is optional.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="screen">
+  <span class="kicker">Step 2 · Predict</span>
+  <h2>A valid key from the wrong place</h2>
+  <p class="lead">The lab vault allows only the lab VPC and its private range. We sent calls with a valid key from outside it, from the places below. The Mac is a laptop outside the allowed network. What do you think the vault answered?</p>
+  <pre class="def" aria-label="Calls from outside">place                                    call                  answer
+Mac on the VPN, direct and private name  list                  ?
+Mac, public name, valid write key        list, get, put        ?
+Pod in a second VPC, direct name         list                  ?
+Pod in a second VPC, public name         list                  ?
+Lab VSI (the allowed network), control   list                  ?</pre>
+  <div class="pair" style="margin-top:20px">
+    <div class="q">
+      <p>What did the vault answer to the valid write key from the Mac on the public name?</p>
+      <div class="opts">
+        <button class="opt">200, then it checked the key</button>
+        <button class="opt" data-ok>403 Access Denied: the name resolves and the vault refuses it</button>
+        <button class="opt">No answer at all</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><span class="hand">403 from outside, 200 from inside.</span><pre class="def" aria-label="Calls from outside, with answers">place                                    call                  answer
+Mac on the VPN, direct and private name  list                  no answer (12 s time-out)
+Mac, public name, valid write key        list, get, put        403 Access Denied
+Pod in a second VPC, direct name         list                  403 Access Denied
+Pod in a second VPC, private name        list                  no answer within 30 s
+Pod in a second VPC, public name         list                  403 Access Denied
+Lab VSI (the allowed network), control   list                  200</pre><p>We ran the Mac tests and the pod tests in our lab. The pod ran on a ROVS cluster in another VPC.</p></details>
+    </div>
+    <div class="q">
+      <p>Did the Mac get in with the vhost style or the path style of the public name?</p>
+      <div class="opts">
+        <button class="opt">Only with path style</button>
+        <button class="opt">Only with vhost style</button>
+        <button class="opt" data-ok>Neither: both got 403</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>Neither. Both styles got 403 &quot;Access Denied&quot; for list, get and put.</p></details>
+    </div>
+  </div>
+  <p class="watch"><b>Watch for this.</b> We didn&apos;t try a machine in a second VPC in the first test. We added the pod test to cover it, and a valid write key from a VPC that isn&apos;t on the list got nothing from the vault.</p>
+</section>
+
+<section class="screen">
+  <span class="kicker">Step 3 · Run it</span>
+  <h2>Inside and outside the window</h2>
+  <p class="lead">A second lab vault had a write window of 02:00 to 03:00 UTC. We ran the same calls at 17:56 UTC, outside the window, and at 02:05 UTC, inside it, from the lab VSI inside the allowed network.</p>
+  <pre class="def" aria-label="Calls outside the window">outside the window, 17:56 UTC
+list, write key                         ?
+list, read key                          ?
+put with a 1-day lock, write key        ?
+get and head, both keys                 ?</pre>
+  <div class="pair" style="margin-top:20px">
+    <div class="q">
+      <p>Outside the window, which calls did the vault refuse?</p>
+      <div class="opts">
+        <button class="opt">Only the writes</button>
+        <button class="opt" data-ok>Reads and writes, with both keys</button>
+        <button class="opt">Only the write key</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><span class="hand">Reads and writes, with both keys.</span><pre class="def" aria-label="Calls inside and outside the window">request                              outside      inside
+list, write key                      403          200
+list, read key                       403          200
+put with a 1-day lock, write key     403          200
+get and head, both keys              403          200
+put, read key                        -            403 (the read key never writes)</pre><p>The window blocks reads and writes together. Inside it, the vault works as normal, and one object we wrote inside the window was locked.</p></details>
+    </div>
+    <div class="q">
+      <p>IBM&apos;s own page wasn&apos;t clear about whether the window blocks reads. What did the lab result show?</p>
+      <div class="opts">
+        <button class="opt">It blocks writes only</button>
+        <button class="opt" data-ok>It blocks reads as well</button>
+        <button class="opt">It blocks the read key only</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>It blocks reads as well. Most of IBM&apos;s text said reads aren&apos;t windowed, but one field table said the window covers write and read. In our lab it blocked both.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="screen">
+  <span class="kicker">Step 4 · Design it</span>
+  <h2>A recovery at 14:00</h2>
+  <p class="lead">Northgate&apos;s backup admin sets the window to 02:00 to 03:00 UTC. At 14:00 UTC a ransomware attack starts and she wants to read the archive.</p>
+  <div class="pair" style="margin-top:20px">
+    <div class="q">
+      <p>What will the vault answer to the read key at 14:00?</p>
+      <div class="opts">
+        <button class="opt">200: reads are never windowed</button>
+        <button class="opt" data-ok>403, as in our lab: reads are blocked outside the window too</button>
+        <button class="opt">200, but slowly</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>403. In our lab the read key got 403 on list, get and head outside the window, so a write window blocks recovery outside its hours too. Pick the hours with that in mind.</p></details>
+    </div>
+    <div class="q">
+      <p>The attacker at 14:00 holds a valid write key and sits on a home network. What stops writes?</p>
+      <div class="opts">
+        <button class="opt">Only the window</button>
+        <button class="opt">Only the network list</button>
+        <button class="opt" data-ok>Both: the network list and the window each answer 403</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>Both. Every valid-key call from outside the allowed network got 403 or no answer in our lab, and the window refused calls outside its hours even from inside the network.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="screen">
+  <span class="kicker">Step 5 · Check yourself</span>
+  <h2>Three questions</h2>
+  <div>
+    <div class="q" data-check>
+      <p>A valid write key is used from a network that is not on the list. What does the vault answer in our lab?</p>
+      <div class="opts">
+        <button class="opt">200</button>
+        <button class="opt" data-ok>403 Access Denied, or no answer</button>
+        <button class="opt">It asks for the read key</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>403 or no answer. The public name gave 403 from the Mac, the direct and public names gave 403 from the second VPC, and the private name didn&apos;t answer from either.</p></details>
+    </div>
+    <div class="q" data-check>
+      <p>The same list call from the lab VSI, inside the allowed network, gets which answer?</p>
+      <div class="opts">
+        <button class="opt" data-ok>200</button>
+        <button class="opt">403</button>
+        <button class="opt">No answer</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>200. That was our control call.</p></details>
+    </div>
+    <div class="q" data-check>
+      <p>What does a write window block outside its hours?</p>
+      <div class="opts">
+        <button class="opt">Writes only</button>
+        <button class="opt" data-ok>Reads and writes, so it blocks recovery too</button>
+        <button class="opt">Nothing: it is advice</button>
+      </div>
+      <details class="reveal"><summary>Show the answer</summary><p>Reads and writes. Outside the window both keys got 403 on list, get, head and put.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="screen">
+  <span class="kicker">Unit complete</span>
+  <h2>You know what the two gates do</h2>
+  <div class="done">
+    <div><span class="label">Your check score</span><span class="score" data-score>–</span><span class="small" data-score-text>Answer the three questions in step 5.</span></div>
+    <div><span class="label">Remember</span><p>From outside the allowed network, a valid key got 403 or no answer. From inside, it got 200. A write window blocked reads and writes outside its hours, so set the hours to cover when you might need to recover.</p></div>
+  </div>
+  <p><a class="btn line" href="index.html">Back to the course</a></p>
+</section>
+
+<nav class="nav" aria-label="Step navigation">
+  <button class="btn line" data-back>Back</button>
+  <button class="btn" data-next>Next</button>
+</nav>
+
+</div></main>
+</body>
+</html>
